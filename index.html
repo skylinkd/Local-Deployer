@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Studio Local Deployer V2</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --accent: #6366f1;
+            --accent-hover: #4f46e5;
+            --text-main: #f8fafc;
+            --text-dim: #94a3b8;
+            --code-bg: #020617;
+            --border: #334155;
+            --input-bg: #0f172a;
+        }
+
+        /* Light Mode Variables */
+        body.light-mode {
+            --bg-color: #f1f5f9;
+            --card-bg: #ffffff;
+            --accent: #4f46e5;
+            --accent-hover: #4338ca;
+            --text-main: #1e293b;
+            --text-dim: #64748b;
+            --code-bg: #f8fafc;
+            --border: #e2e8f0;
+            --input-bg: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            transition: background-color 0.3s ease, color 0.3s ease;
+            overflow-x: hidden;
+        }
+
+        .container {
+            background-color: var(--card-bg);
+            width: 600px;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+            border: 1px solid var(--border);
+            position: relative;
+            z-index: 10;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            position: relative;
+        }
+
+        /* Theme Toggle */
+        .theme-toggle {
+            position: absolute;
+            top: -10px;
+            right: 0;
+            background: none;
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 5px 10px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.2s;
+        }
+
+        .theme-toggle:hover {
+            border-color: var(--accent);
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 24px;
+            color: var(--text-main);
+        }
+
+        .input-row {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .input-group {
+            flex: 1;
+            position: relative;
+        }
+
+        label {
+            display: block;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-dim);
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px 40px 12px 15px; /* Space for mic button */
+            background-color: var(--input-bg);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            border-radius: 8px;
+            font-size: 14px;
+            box-sizing: border-box;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: var(--accent);
+        }
+
+        /* Voice Input Button */
+        .mic-btn {
+            position: absolute;
+            right: 10px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: var(--text-dim);
+            font-size: 16px;
+            padding: 5px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.2s;
+        }
+
+        .mic-btn.recording {
+            color: #ef4444;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.2); opacity: 0.7; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .code-area {
+            position: relative;
+            background-color: var(--code-bg);
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            margin-top: 20px;
+            overflow: hidden;
+        }
+
+        textarea {
+            width: 100%;
+            height: 200px;
+            background-color: transparent;
+            color: var(--accent);
+            border: none;
+            padding: 15px;
+            font-family: 'Consolas', monospace;
+            font-size: 12px;
+            resize: none;
+            outline: none;
+            box-sizing: border-box;
+        }
+
+        .btn-copy {
+            width: 100%;
+            padding: 15px;
+            background-color: var(--accent);
+            color: white !important;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: all 0.2s;
+        }
+
+        .btn-copy:hover {
+            background-color: var(--accent-hover);
+        }
+
+        .step-box {
+            background: rgba(128,128,128,0.05);
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 25px;
+        }
+
+        .step {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            font-size: 14px;
+            color: var(--text-dim);
+        }
+
+        .step-num {
+            background: var(--accent);
+            color: white;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 12px;
+            margin-right: 15px;
+            font-weight: bold;
+        }
+
+        /* Footer Watermark */
+        .footer-watermark {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 10px;
+            color: var(--text-dim);
+            letter-spacing: 1px;
+            text-decoration: none;
+            opacity: 0.7;
+            transition: opacity 0.2s;
+            z-index: 100;
+            text-align: center;
+        }
+
+        .footer-watermark:hover {
+            opacity: 1;
+            color: var(--accent);
+        }
+
+        /* Mouse Trail Canvas */
+        #trail-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        /* Custom Tooltip */
+        #smart-tooltip {
+            position: fixed;
+            background: #1e293b;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            pointer-events: none;
+            z-index: 10000;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            max-width: 200px;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+            border: 1px solid #475569;
+        }
+
+        .recording-indicator {
+            position: absolute;
+            top: -25px;
+            right: 0;
+            font-size: 10px;
+            color: #ef4444;
+            font-weight: bold;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="trail-canvas"></canvas>
+    <div id="smart-tooltip"></div>
+
+    <div class="container">
+        <div class="header">
+            <button class="theme-toggle" onclick="toggleTheme()" data-desc="Switch between dark and light appearance.">
+                <span id="theme-icon">🌙</span> <span id="theme-text">Dark</span>
+            </button>
+            <h1>🛠️ Safe Local Deployer</h1>
+            <p style="color: var(--text-dim); font-size: 13px;">Bypass Windows Security Blocks</p>
+        </div>
+
+        <div class="input-row">
+            <div class="input-group" style="flex: 2;">
+                <label>App Name</label>
+                <div class="input-wrapper">
+                    <span class="recording-indicator" id="rec-appName">REC ● 0s</span>
+                    <input type="text" id="appName" value="SlideSynthesizer" oninput="updateCode()" data-desc="The name of your application launcher file.">
+                    <button class="mic-btn" onclick="startVoice('appName')" data-desc="Use your voice to type the app name.">🎙️</button>
+                </div>
+            </div>
+            <div class="input-group">
+                <label>Port</label>
+                <div class="input-wrapper">
+                    <span class="recording-indicator" id="rec-port">REC ● 0s</span>
+                    <input type="number" id="port" value="8080" oninput="updateCode()" data-desc="The local network port the app will run on.">
+                    <button class="mic-btn" onclick="startVoice('port')" data-desc="Use your voice to set the port number.">🎙️</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="code-area" data-desc="The generated Windows batch script code.">
+            <textarea id="codeDisplay" readonly></textarea>
+        </div>
+
+        <button class="btn-copy" onclick="copyCode()" data-desc="Copy the script above to your clipboard.">
+            <span>📋 COPY CODE TO CLIPBOARD</span>
+        </button>
+
+        <div class="step-box">
+            <div class="step" data-desc="Step 1: Copying the code.">
+                <span class="step-num">1</span>
+                <span>Click the <b>Copy</b> button above.</span>
+            </div>
+            <div class="step" data-desc="Step 2: Locating your project.">
+                <span class="step-num">2</span>
+                <span>Go to your project folder (next to package.json).</span>
+            </div>
+            <div class="step" data-desc="Step 3: Creating the file.">
+                <span class="step-num">3</span>
+                <span>Create a new text file, name it <b>install.bat</b>.</span>
+            </div>
+            <div class="step" data-desc="Step 4: Pasting and saving.">
+                <span class="step-num">4</span>
+                <span>Right-click the file ➝ Edit ➝ <b>Paste</b> the code ➝ Save.</span>
+            </div>
+        </div>
+    </div>
+
+    <a href="https://linktr.ee/skylinkd" target="_blank" class="footer-watermark" data-desc="Visit Skylinkd Productions.">
+        © 2026 SKYLINKD PRODUCTIONS
+    </a>
+
+    <script>
+        /* --- CORE LOGIC (UNCHANGED) --- */
+        function updateCode() {
+            const rawName = document.getElementById('appName').value.trim();
+            const appName = rawName.replace(/\s/g, '_') || "My_App";
+            const port = document.getElementById('port').value || "8080";
+
+            const batContent = `@echo off
+color 0A
+title ${appName} Installer
+
+:: --- CONFIGURATION ---
+set APP_NAME=${appName}
+set PORT=${port}
+
+:: --- CHECK LOCATION ---
+if not exist "package.json" (
+    color 0C
+    echo [ERROR] package.json not found!
+    echo Please make sure this file is inside your project folder.
+    pause
+    exit
+)
+
+echo [1/3] Installing Dependencies...
+call npm install
+if %errorlevel% neq 0 ( echo Failed to install. & pause & exit )
+
+echo [2/3] Building App...
+call npm run build
+if %errorlevel% neq 0 ( echo Failed to build. & pause & exit )
+
+echo [3/3] Creating Launcher...
+set LAUNCHER=Start_%APP_NAME%.bat
+
+(
+echo @echo off
+echo title %APP_NAME%
+echo cd /d "%%~dp0dist"
+echo start "" http://localhost:%PORT%
+echo python -m http.server %PORT%
+echo pause
+) > "%LAUNCHER%"
+
+echo.
+echo SUCCESS! App is ready.
+echo Launching now...
+timeout /t 3
+call "%LAUNCHER%"
+`;
+            document.getElementById('codeDisplay').value = batContent;
+        }
+
+        function copyCode() {
+            const code = document.getElementById('codeDisplay');
+            code.select();
+            document.execCommand("copy");
+            
+            const btn = document.querySelector('.btn-copy');
+            btn.innerHTML = "✔ COPIED!";
+            btn.style.backgroundColor = "#10b981";
+            setTimeout(() => {
+                btn.innerHTML = "📋 COPY CODE TO CLIPBOARD";
+                btn.style.backgroundColor = "";
+            }, 2000);
+        }
+
+        /* --- THEME TOGGLE --- */
+        function toggleTheme() {
+            const body = document.body;
+            const isLight = body.classList.toggle('light-mode');
+            localStorage.setItem('theme', isLight ? 'light' : 'dark');
+            updateThemeUI(isLight);
+        }
+
+        function updateThemeUI(isLight) {
+            document.getElementById('theme-icon').innerText = isLight ? '☀️' : '🌙';
+            document.getElementById('theme-text').innerText = isLight ? 'Light' : 'Dark';
+        }
+
+        // Init Theme
+        if (localStorage.getItem('theme') === 'light') {
+            document.body.classList.add('light-mode');
+            updateThemeUI(true);
+        }
+
+        /* --- MOUSE TRAIL EFFECT --- */
+        const canvas = document.getElementById('trail-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class Particle {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.size = Math.random() * 3 + 1;
+                this.life = 1;
+                this.decay = Math.random() * 0.02 + 0.01;
+                this.color = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+            }
+            draw() {
+                ctx.globalAlpha = this.life;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            update() {
+                this.life -= this.decay;
+            }
+        }
+
+        window.addEventListener('mousemove', (e) => {
+            if (window.matchMedia("(pointer: fine)").matches) {
+                for (let i = 0; i < 2; i++) {
+                    particles.push(new Particle(e.clientX, e.clientY));
+                }
+            }
+        });
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            for (let i = 0; i < particles.length; i++) {
+                particles[i].update();
+                particles[i].draw();
+                if (particles[i].life <= 0) {
+                    particles.splice(i, 1);
+                    i--;
+                }
+            }
+            requestAnimationFrame(animate);
+        }
+        animate();
+
+        /* --- VOICE INPUT SYSTEM --- */
+        function startVoice(targetId) {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                alert("Voice input not supported in this browser. Please use Chrome.");
+                return;
+            }
+
+            const recognition = new SpeechRecognition();
+            const input = document.getElementById(targetId);
+            const indicator = document.getElementById('rec-' + targetId);
+            const micBtn = input.nextElementSibling;
+            
+            let seconds = 0;
+            let timerInterval;
+
+            recognition.onstart = () => {
+                micBtn.classList.add('recording');
+                indicator.style.display = 'block';
+                timerInterval = setInterval(() => {
+                    seconds++;
+                    indicator.innerText = `REC ● ${seconds}s`;
+                }, 1000);
+            };
+
+            recognition.onresult = (event) => {
+                const transcript = event.results[0][0].transcript;
+                input.value = transcript;
+                updateCode();
+            };
+
+            recognition.onend = () => {
+                micBtn.classList.remove('recording');
+                indicator.style.display = 'none';
+                clearInterval(timerInterval);
+                seconds = 0;
+            };
+
+            recognition.start();
+        }
+
+        /* --- SMART TOOLTIPS --- */
+        const tooltip = document.getElementById('smart-tooltip');
+        document.addEventListener('mouseover', (e) => {
+            const target = e.target.closest('[data-desc]');
+            if (target) {
+                tooltip.innerText = target.getAttribute('data-desc');
+                tooltip.style.opacity = '1';
+            }
+        });
+
+        document.addEventListener('mousemove', (e) => {
+            if (tooltip.style.opacity === '1') {
+                tooltip.style.left = (e.clientX + 15) + 'px';
+                tooltip.style.top = (e.clientY + 15) + 'px';
+            }
+        });
+
+        document.addEventListener('mouseout', (e) => {
+            if (e.target.closest('[data-desc]')) {
+                tooltip.style.opacity = '0';
+            }
+        });
+
+        // Initialize
+        updateCode();
+    </script>
+</body>
+</html>
